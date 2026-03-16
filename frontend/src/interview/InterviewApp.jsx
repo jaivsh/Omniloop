@@ -534,60 +534,6 @@ export default function InterviewApp({ sessionId }) {
     }
   };
 
-  const showProjectToInterviewer = async () => {
-    const ok = sendJson({
-      type: "text",
-      text:
-        "I want you to evaluate my real project. Please tell me exactly what to open on my shared screen (codebase or deployed app), and which 1–2 files/pages you want to see first. I'll navigate and zoom so the text is readable.",
-    });
-    if (!ok) {
-      setLastError("WebSocket not connected.");
-      return;
-    }
-
-    // Short high-res burst so code text is easier to read.
-    try {
-      const v = videoRef.current;
-      if (!v) return;
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d", { willReadFrequently: false });
-      if (!ctx) return;
-      let alive = true;
-      const start = Date.now();
-      const maxMs = 12_000;
-      const fps = 4;
-
-      const tick = async () => {
-        if (!alive) return;
-        const vw = v.videoWidth || 0;
-        const vh = v.videoHeight || 0;
-        if (vw >= 2 && vh >= 2) {
-          const maxW = 1280;
-          const scale = Math.min(1, maxW / vw);
-          const w = Math.max(2, Math.round(vw * scale));
-          const h = Math.max(2, Math.round(vh * scale));
-          if (canvas.width !== w) canvas.width = w;
-          if (canvas.height !== h) canvas.height = h;
-          ctx.drawImage(v, 0, 0, w, h);
-          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
-          if (blob) {
-            const b64 = await blobToB64(blob);
-            sendImageB64("screen", b64, { ts: Date.now(), burst: true });
-          }
-        }
-        if (Date.now() - start >= maxMs) {
-          alive = false;
-          return;
-        }
-        window.setTimeout(() => void tick(), Math.round(1000 / fps));
-      };
-
-      void tick();
-    } catch {
-      void 0;
-    }
-  };
-
   const startInterview = () => {
     setLastError("");
     (async () => {
@@ -759,17 +705,6 @@ export default function InterviewApp({ sessionId }) {
 
         <button className="primaryButton agentPrimary" onClick={startInterview} disabled={isSharing}>
           Start Interview
-        </button>
-
-        <button
-          className="iconButton"
-          type="button"
-          onClick={showProjectToInterviewer}
-          disabled={!isSharing}
-          style={{ width: "100%", marginTop: 8 }}
-          title={isSharing ? "Ask the interviewer to review your project on screen" : "Start screen sharing first"}
-        >
-          Show project on screen
         </button>
 
         <button

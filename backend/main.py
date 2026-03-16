@@ -744,6 +744,24 @@ async def websocket_endpoint(websocket: WebSocket):
                                 except Exception:
                                     pass
                                 await video_input_queue.put(image_data)
+                                # One-time hint: encourage the interviewer to use screen vision for project-aware questions.
+                                try:
+                                    if sess and kind == "screen" and not int(getattr(sess, "screen_hint_sent_ms", 0) or 0):
+                                        sess.screen_hint_sent_ms = int(time.time() * 1000)
+                                        await text_input_queue.put(
+                                            {
+                                                "text": (
+                                                    "Screen share is active. Use screenshots as background context. "
+                                                    "At natural breaks, if you can see an editor/repo or a deployed app, "
+                                                    "ask project-specific questions and request the candidate to zoom/navigate to key files "
+                                                    "(entrypoint, core module, API boundary, tests, deployment config). "
+                                                    "Do not narrate every frame."
+                                                ),
+                                                "end_of_turn": False,
+                                            }
+                                        )
+                                except Exception:
+                                    pass
                                 continue
 
                             if msg_type == "frame_tick":
@@ -957,6 +975,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         {
                             "text": "Begin the interview now. Introduce yourself as the interviewer in one sentence. "
                             "Ask whether the candidate wants you to evaluate a real project via screen share (codebase or deployed app). "
+                            "Be a strict evaluator: ask questions, do not teach, and only explain when the candidate explicitly asks for help or says they don't know. "
                             "Then ask the first technical question. Wait for the candidate's answer.",
                             "end_of_turn": True,
                         }
@@ -966,6 +985,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     {
                         "text": "Begin the interview now. Introduce yourself as the interviewer in one sentence. "
                         "Ask whether the candidate wants you to evaluate a real project via screen share (codebase or deployed app). "
+                        "Be a strict evaluator: ask questions, do not teach, and only explain when the candidate explicitly asks for help or says they don't know. "
                         "Then ask the first technical question. Wait for the candidate's answer.",
                         "end_of_turn": True,
                     }

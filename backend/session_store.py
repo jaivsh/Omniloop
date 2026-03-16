@@ -31,6 +31,7 @@ class InterviewSession:
     architecture_updated_ms: int = 0
     architecture_board_opened_ms: int = 0
     kickoff_sent_ms: int = 0
+    screen_hint_sent_ms: int = 0
 
 
 class SessionStore:
