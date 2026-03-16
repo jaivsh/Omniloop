@@ -36,21 +36,17 @@ from persistence import get_persistence
 from reporting import ReportInput, build_interview_report_pdf
 from emailer import send_admin_report_email, is_email_configured
 
-# Load environment variables
 load_dotenv()
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("google_genai").setLevel(logging.WARNING)
 
-# Configuration (prefer standard Google env var names; allow fallbacks)
 PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT") or os.getenv("PROJECT_ID")
 LOCATION = os.getenv("GOOGLE_CLOUD_LOCATION") or os.getenv("LOCATION") or "us-central1"
 MODEL = os.getenv("MODEL") or "gemini-live-2.5-flash-native-audio"
 
-# Initialize FastAPI
 app = FastAPI()
 
 SESSION_TTL_S = int(os.getenv("SESSION_TTL_S", str(2 * 60 * 60)))

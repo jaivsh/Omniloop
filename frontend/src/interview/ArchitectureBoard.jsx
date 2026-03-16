@@ -143,7 +143,7 @@ export default function ArchitectureBoard({
           sendUpdateInternal({ auto: true, silent: true });
         }
       } catch {
-        // ignore
+        void 0;
       }
     };
   }, [sendUpdateInternal]);
@@ -169,7 +169,7 @@ export default function ArchitectureBoard({
           };
           window.localStorage.setItem(storageKey, JSON.stringify(payload));
         } catch {
-          // ignore
+          void 0;
         }
       }, 450);
     });
@@ -216,7 +216,7 @@ export default function ArchitectureBoard({
       const b64 = await blobToB64(blob);
       onSendImage?.(b64);
     } catch {
-      // ignore
+      void 0;
     }
   };
 
@@ -228,7 +228,7 @@ export default function ArchitectureBoard({
         if (!dirtyRef.current) return;
         sendUpdateInternal({ auto: true, silent: true });
       } catch {
-        // ignore
+        void 0;
       }
     }, 12000);
     return () => window.clearInterval(id);
@@ -280,7 +280,7 @@ export default function ArchitectureBoard({
       api.scrollToContent(undefined, { fitToContent: true, animate: true, duration: 450 });
       api.setToast?.({ message: "Tidied view (fit to content).", duration: 1200 });
     } catch {
-      // ignore
+      void 0;
     }
   };
 
@@ -288,7 +288,7 @@ export default function ArchitectureBoard({
     try {
       if (dirtyRef.current) sendUpdateInternal({ auto: false, silent: true });
     } catch {
-      // ignore
+      void 0;
     }
     onClose?.();
   };
@@ -342,7 +342,7 @@ export default function ArchitectureBoard({
               try {
                 a.setActiveTool({ type: "selection" });
               } catch {
-                // ignore
+                void 0;
               }
             }}
             initialData={

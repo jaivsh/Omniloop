@@ -182,7 +182,7 @@ export default function CodingPanel({ open, config, onClose, onSend, onSendImage
       });
       if (b64 && onSendImage) onSendImage(b64);
     } catch {
-      // ignore
+      void 0;
     }
   };
 

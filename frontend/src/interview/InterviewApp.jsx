@@ -69,7 +69,7 @@ export default function InterviewApp({ sessionId }) {
       document.documentElement.dataset.theme = theme;
       window.localStorage.setItem("omniloop_theme", theme);
     } catch {
-      // ignore
+      void 0;
     }
   }, [theme]);
 
@@ -77,7 +77,7 @@ export default function InterviewApp({ sessionId }) {
     try {
       window.localStorage.setItem("omniloop_avatar", avatarId);
     } catch {
-      // ignore
+      void 0;
     }
   }, [avatarId]);
 
@@ -146,7 +146,7 @@ export default function InterviewApp({ sessionId }) {
       try {
         await ctx.resume();
       } catch {
-        // ignore
+        void 0;
       }
     }
     outQueueRef.current.push(arrayBuffer);
@@ -260,7 +260,7 @@ export default function InterviewApp({ sessionId }) {
         try {
           ws.close();
         } catch {
-          // ignore
+          void 0;
         }
         reject(new Error("WebSocket connect timeout (ws://localhost:8000/ws)"));
       }, 5000);
@@ -469,7 +469,7 @@ export default function InterviewApp({ sessionId }) {
       try {
         await ctx.resume();
       } catch {
-        // ignore
+        void 0;
       }
     }
   };
@@ -483,7 +483,7 @@ export default function InterviewApp({ sessionId }) {
       if (micSourceRef.current) micSourceRef.current.disconnect();
       if (micCtxRef.current) micCtxRef.current.close();
     } catch {
-      // ignore
+      void 0;
     } finally {
       micProcessorRef.current = null;
       micSourceRef.current = null;
@@ -584,7 +584,7 @@ export default function InterviewApp({ sessionId }) {
 
       void tick();
     } catch {
-      // ignore
+      void 0;
     }
   };
 
@@ -665,7 +665,7 @@ export default function InterviewApp({ sessionId }) {
         const b64 = await blobToB64(blob);
         sendImageB64("screen", b64, { ts: Date.now() });
       } catch {
-        // ignore
+        void 0;
       }
     };
 
@@ -684,7 +684,7 @@ export default function InterviewApp({ sessionId }) {
         try {
           wsRef.current.close();
         } catch {
-          // ignore
+          void 0;
         }
       }
     };
