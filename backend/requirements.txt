@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+google-genai
+websockets
+python-dotenv
+python-multipart
+python-socks
+pypdf
+redis
+sqlalchemy
+psycopg[binary]
+google-cloud-storage
+reportlab

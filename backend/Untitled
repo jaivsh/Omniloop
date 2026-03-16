@@ -1,0 +1,7 @@
+gcloud config set project omniloop-evaluator
+gcloud services enable \
+  run.googleapis.com \
+  aiplatform.googleapis.com \
+  sqladmin.googleapis.com \
+  secretmanager.googleapis.com \
+  storage.googleapis.com

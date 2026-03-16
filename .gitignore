@@ -1,0 +1,19 @@
+.DS_Store
+
+# Secrets / local env
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Local persisted data (events, artifacts, reports)
+backend/data/
+
+# Python
+backend/venv/
+backend/__pycache__/
+backend/**/*.pyc
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
