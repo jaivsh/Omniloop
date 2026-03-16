@@ -1,0 +1,14 @@
+# Cloud Build uploads the build context to GCS; keep it lean.
+
+.env
+.env.*
+
+venv/
+__pycache__/
+**/*.pyc
+
+# Local artifacts/events/reports
+data/
+
+# OS
+.DS_Store

@@ -84,6 +84,15 @@ async def healthz():
         "sessions": await store.stats(),
     }
 
+@app.get("/api/healthz")
+async def api_healthz():
+    return await healthz()
+
+
+@app.get("/")
+async def root():
+    return {"ok": True, "service": "omniloop-backend"}
+
 
 @app.post("/api/session")
 async def create_session():
