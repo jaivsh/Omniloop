@@ -6,7 +6,7 @@ export default function Landing() {
       <header className="landingTop">
         <div className="brand">
           <div className="brandMark" aria-hidden="true">
-            <span className="brandQ">Q</span>
+            <span className="brandQ">O</span>
           </div>
           <div className="brandText">
             <div className="brandTitle">OmniLoop</div>
@@ -52,9 +52,9 @@ export default function Landing() {
             <Link className="primaryButton" to="/setup">
               Start interview
             </Link>
-            <a className="secondaryLink" href="#how">
+            <Link className="secondaryLink" to="/learn">
               Learn more
-            </a>
+            </Link>
           </div>
         </div>
 

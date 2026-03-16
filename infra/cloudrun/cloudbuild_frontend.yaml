@@ -1,0 +1,14 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_IMAGE_URI}
+      - --build-arg
+      - VITE_API_BASE=${_API_BASE}
+      - --build-arg
+      - VITE_BACKEND_WS_URL=${_WS_URL}
+      - .
+images:
+  - ${_IMAGE_URI}
+

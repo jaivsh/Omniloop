@@ -415,6 +415,23 @@ body {
   margin-top: 2px;
 }
 
+.settingsInput {
+  width: 150px;
+  max-width: 150px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--text);
+  padding: 8px 10px;
+  outline: none;
+  font-size: 12px;
+}
+
+.settingsInput:focus {
+  border-color: rgba(45, 226, 230, 0.35);
+  box-shadow: 0 0 0 3px rgba(45, 226, 230, 0.12);
+}
+
 .segmented {
   display: inline-flex;
   border-radius: 999px;

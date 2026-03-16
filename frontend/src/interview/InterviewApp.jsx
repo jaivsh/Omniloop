@@ -1,10 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../App.css";
 import CodingPanel from "./CodingPanel.jsx";
+import { API_BASE, WS_BASE } from "../config.js";
 
 const ArchitectureBoard = lazy(() => import("./ArchitectureBoard.jsx"));
-
-const BACKEND_WS_URL = "ws://localhost:8000/ws";
+const BACKEND_WS_URL = WS_BASE;
 const INPUT_SAMPLE_RATE = 16000; // must match backend/gemini_live.py input_sample_rate
 const OUTPUT_SAMPLE_RATE = 24000; // typical Gemini native audio output rate
 
@@ -40,6 +40,14 @@ export default function InterviewApp({ sessionId }) {
   const [agentState, setAgentState] = useState("idle"); // idle | listening | speaking
   const [aiVolume, setAiVolume] = useState(0); // 0..1 derived from analyser
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // (demo mode removed)
+  const [adminEmail, setAdminEmail] = useState(() => {
+    try {
+      return window.localStorage.getItem("omniloop_admin_email") || "fancybeardarmies@gmail.com";
+    } catch {
+      return "fancybeardarmies@gmail.com";
+    }
+  });
   const [theme, setTheme] = useState(() => {
     try {
       return window.localStorage.getItem("omniloop_theme") || "dark";
@@ -80,6 +88,14 @@ export default function InterviewApp({ sessionId }) {
       void 0;
     }
   }, [avatarId]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("omniloop_admin_email", adminEmail);
+    } catch {
+      void 0;
+    }
+  }, [adminEmail]);
 
   useEffect(() => {
     if (!isSettingsOpen) return;
@@ -491,6 +507,40 @@ export default function InterviewApp({ sessionId }) {
     }
   };
 
+  const stopOutputAudio = () => {
+    try {
+      outPlayingRef.current = false;
+      outQueueRef.current = [];
+      outNextTimeRef.current = 0;
+      if (outGainRef.current) outGainRef.current.disconnect();
+      if (outAnalyserRef.current) outAnalyserRef.current.disconnect();
+      if (outCtxRef.current) outCtxRef.current.close();
+    } catch {
+      void 0;
+    } finally {
+      outGainRef.current = null;
+      outAnalyserRef.current = null;
+      outCtxRef.current = null;
+      setOutputAudioReady(false);
+      setAiVolume(0);
+    }
+  };
+
+  const closeWebSocket = () => {
+    const ws = wsRef.current;
+    wsRef.current = null;
+    if (!ws) return;
+    try {
+      ws.onopen = null;
+      ws.onclose = null;
+      ws.onerror = null;
+      ws.onmessage = null;
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close();
+    } catch {
+      void 0;
+    }
+  };
+
   const stopAllMedia = () => {
     stopMicStreaming();
     if (screenStream) {
@@ -506,16 +556,33 @@ export default function InterviewApp({ sessionId }) {
     }
   };
 
+  const teardownRealtime = () => {
+    // Ensure user-initiated end closes everything immediately.
+    try {
+      closeWebSocket();
+      stopAllMedia();
+      stopOutputAudio();
+    } finally {
+      setAgentState("idle");
+      setWsState("disconnected");
+    }
+  };
+
   const endInterview = async () => {
     if (!sessionId) {
       setLastError("Missing session_id. Start from Setup page.");
       return;
     }
+    teardownRealtime();
     setFinalizing(true);
     setLastError("");
     try {
-      const res = await fetch(`http://localhost:8000/api/session/${encodeURIComponent(sessionId)}/finalize`, {
+      const email = (adminEmail || "").trim();
+      const body = email ? JSON.stringify({ admin_email: email }) : "";
+      const res = await fetch(`${API_BASE}/api/session/${encodeURIComponent(sessionId)}/finalize`, {
         method: "POST",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body || undefined,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok) {
@@ -625,14 +692,7 @@ export default function InterviewApp({ sessionId }) {
   // Cleanup on unmount.
   useEffect(() => {
     return () => {
-      stopAllMedia();
-      if (wsRef.current) {
-        try {
-          wsRef.current.close();
-        } catch {
-          void 0;
-        }
-      }
+      teardownRealtime();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -686,7 +746,7 @@ export default function InterviewApp({ sessionId }) {
             >
               <div className="avatarInner" aria-hidden="true" />
               <span className="avatarQ" aria-hidden="true">
-                Q
+                O
               </span>
               <div className="avatarFx" aria-hidden="true" />
             </div>
@@ -851,7 +911,7 @@ export default function InterviewApp({ sessionId }) {
       <header className="topBar">
         <div className="brand">
           <div className="brandMark" aria-hidden="true">
-            <span className="brandQ">Q</span>
+            <span className="brandQ">O</span>
           </div>
           <div className="brandText">
             <div className="brandTitle">OmniLoop</div>
@@ -912,6 +972,22 @@ export default function InterviewApp({ sessionId }) {
                     <div className="settingsHint">Pick your interviewer</div>
                   </div>
                   <div className="settingsValue">{activeAvatar.name}</div>
+                </div>
+
+                <div className="settingsRow" role="menuitem">
+                  <div className="settingsLeft">
+                    <div className="settingsKey">Report email</div>
+                    <div className="settingsHint">Where to send the PDF</div>
+                  </div>
+                  <input
+                    className="settingsInput"
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    placeholder="name@domain.com"
+                    inputMode="email"
+                    autoComplete="email"
+                    spellCheck={false}
+                  />
                 </div>
 
                 <div className="settingsRow" role="menuitem">

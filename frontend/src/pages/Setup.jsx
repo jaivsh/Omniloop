@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-const API_BASE = "http://localhost:8000";
+import { API_BASE } from "../config.js";
 
 export default function Setup() {
   const nav = useNavigate();
@@ -133,7 +132,7 @@ export default function Setup() {
       <header className="landingTop">
         <div className="brand">
           <div className="brandMark" aria-hidden="true">
-            <span className="brandQ">Q</span>
+            <span className="brandQ">O</span>
           </div>
           <div className="brandText">
             <div className="brandTitle">OmniLoop</div>

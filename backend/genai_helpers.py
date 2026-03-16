@@ -5,11 +5,14 @@ from typing import Any, Dict, List, Optional
 
 import importlib
 
-genai = importlib.import_module("google.genai")
+def _import_genai():
+    # Allow local demo mode to run without installing google-genai.
+    return importlib.import_module("google.genai")
 
 
 def create_genai_client():
     # Mirror the existing GeminiLive auth toggle.
+    genai = _import_genai()
     use_vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "true").lower() == "true"
     if use_vertex:
         project_id = os.getenv("GOOGLE_CLOUD_PROJECT") or os.getenv("PROJECT_ID")

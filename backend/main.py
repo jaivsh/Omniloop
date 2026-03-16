@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
 from fastapi import (
+    Body,
     FastAPI,
     File,
     Form,
@@ -18,7 +19,6 @@ from fastapi import (
     WebSocketDisconnect,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from gemini_live import GeminiLive
 
 from genai_helpers import build_candidate_profile, create_genai_client, embed_texts
 from resume_processing import (
@@ -197,7 +197,7 @@ async def smtp_test(token: str | None = None):
 
 
 @app.post("/api/session/{session_id}/finalize")
-async def finalize_session(session_id: str):
+async def finalize_session(session_id: str, payload: Optional[Dict[str, Any]] = Body(default=None)):
     """
     Generate an enterprise PDF report for the session, upload to GCS (or local fallback),
     and email it to the admin address.
@@ -234,7 +234,17 @@ async def finalize_session(session_id: str):
     )
 
     # Email admin (best-effort)
-    admin_email = os.getenv("OMNILOOP_ADMIN_EMAIL") or "fancybeardarmies@gmail.com"
+    admin_email_override = None
+    if isinstance(payload, dict):
+        v = payload.get("admin_email")
+        if isinstance(v, str):
+            v = v.strip()
+            if v:
+                if ("@" not in v) or (len(v) > 254):
+                    raise HTTPException(status_code=400, detail="Invalid admin_email.")
+                admin_email_override = v
+
+    admin_email = admin_email_override or (os.getenv("OMNILOOP_ADMIN_EMAIL") or "fancybeardarmies@gmail.com")
     email_res: Dict[str, Any] = {"ok": False, "error": "skipped"}
     if is_email_configured() or admin_email:
         email_res = await send_admin_report_email(
@@ -590,6 +600,54 @@ async def websocket_endpoint(websocket: WebSocket):
         cloud = any(k in t for k in ("gcp", "google cloud", "vpc", "iam", "cloud run", "gke", "pub/sub", "pubsub", "spanner", "cloud sql", "load balancer", "cloud cdn"))
         return (sd and draw) or (sd and cloud) or (cloud and draw)
 
+    def _should_auto_open_coding(text: str) -> bool:
+        t = (text or "").lower()
+        if len(t) < 10:
+            return False
+
+        # Avoid opening IDE for obvious system design prompts unless they're explicitly coding.
+        designy = any(k in t for k in ("system design", "high-level design", "architecture", "design a system", "design an api"))
+
+        # Strong coding triggers.
+        strong = any(
+            k in t
+            for k in (
+                "write code",
+                "coding question",
+                "leetcode",
+                "implement ",
+                "write a function",
+                "write a python",
+                "in python",
+                "return the",
+                "complete the function",
+            )
+        )
+
+        # Common DSA phrasing (weaker signals).
+        dsa = any(
+            k in t
+            for k in (
+                "given an array",
+                "given a string",
+                "linked list",
+                "binary tree",
+                "graph",
+                "dynamic programming",
+                "dp",
+                "two sum",
+                "binary search",
+                "time complexity",
+            )
+        )
+
+        if designy and not strong:
+            return False
+        return strong or dsa
+
+    def _default_starter_code() -> str:
+        return "def solve():\n    # TODO: implement\n    pass\n\n\nif __name__ == \"__main__\":\n    solve()\n"
+
     async def _auto_open_board_if_needed(question_text: str) -> None:
         if not sess:
             return
@@ -608,6 +666,31 @@ async def websocket_endpoint(websocket: WebSocket):
             f"Question:\n{q[:700]}"
         )
         await ui_open_architecture_board(prompt=prompt)
+
+    async def _auto_open_coding_if_needed(question_text: str) -> None:
+        if not sess:
+            return
+        now = time.time()
+        last_open = (int(getattr(sess, "coding_panel_opened_ms", 0) or 0)) / 1000.0
+        # Prevent repeated popups if the model keeps restating the same prompt.
+        if last_open and (now - last_open) < 75:
+            return
+        if not _should_auto_open_coding(question_text):
+            return
+        try:
+            sess.coding_panel_opened_ms = int(time.time() * 1000)
+        except Exception:
+            pass
+        q = (question_text or "").strip()
+        await ui_open_coding(
+            language="python",
+            prompt=q[:1600],
+            starter_code=_default_starter_code(),
+            tests=None,
+            time_limit_ms=None,
+        )
+
+    from gemini_live import GeminiLive
 
     tools = []
     tool_mapping = {}
@@ -1002,6 +1085,9 @@ async def websocket_endpoint(websocket: WebSocket):
         except Exception:
             pass
 
+        if not gemini_client:
+            raise RuntimeError("Gemini client is not initialized.")
+
         last_question = ""
         async for event in gemini_client.start_session(
             audio_input_queue=audio_input_queue,
@@ -1030,6 +1116,10 @@ async def websocket_endpoint(websocket: WebSocket):
                         last_question = event.get("text") or last_question
                         try:
                             await _auto_open_board_if_needed(last_question)
+                        except Exception:
+                            pass
+                        try:
+                            await _auto_open_coding_if_needed(last_question)
                         except Exception:
                             pass
                     if et == "user":
